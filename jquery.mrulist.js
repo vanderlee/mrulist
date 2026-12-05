@@ -1,93 +1,85 @@
-/*jslint devel: true, bitwise: true, regexp: true, browser: true, confusion: true, unparam: true, eqeq: true, white: true, nomen: true, plusplus: true, maxerr: 50, indent: 4 */
-/*globals jQuery, $ */
-
 /*
  * MRUList
  *
  * Copyright (c) 2011-2012 Martijn W. van der Lee
  * Licensed under the MIT.
  *
- * Most-recently-used list using localStorage (with fallback to Cookies)
- * The MRUList is shared amonst all other instances of the same names list on
- * the same domain in real-time.
+ * Most-recently-used list shared by instances using the same localStorage key.
  */
-var MRUList = function(_prefix, _size, _callback) {
-	"use strict";
+var MRUList = function (prefix, initialSize, callback) {
+    'use strict';
 
-	var state,
-		key			= _prefix + '.MRUList',
-		size		= _size || 4,
-		use_storage = false,
-		callback	= _callback,
-		prune		= function() {
-						while (state.length > size) {
-							state.shift();
-						}
-					},
-		load		= function() {
-						var json = localStorage.getItem(key);
+    var storage = window.localStorage;
+    var key = prefix + '.MRUList';
+    var size = initialSize || 4;
+    var state;
 
-						state = json === null ? [] : $.parseJSON(json);
+    function prune() {
+        var excess = state.length - Math.max(0, Math.floor(size));
+        if (excess > 0) {
+            state.splice(0, excess);
+        }
+    }
 
-						prune();
-					},
-		save		= function() {
-						prune();
+    function load() {
+        var json = storage.getItem(key);
+        state = json === null ? [] : JSON.parse(json);
+        prune();
+    }
 
-						var json = JSON.stringify(state);
+    function save() {
+        prune();
 
-						localStorage.setItem(key, json);
+        var json = JSON.stringify(state);
+        var previous = storage.getItem(key);
+        storage.setItem(key, json);
 
-						$(window).trigger({
-							'type': key
-						,	'originalEvent': {
-								'key':		key
-							,	'newValue': json
-							}
-						});
-					};
+        // Browsers only send the native storage event to other documents.
+        window.dispatchEvent(new StorageEvent(key, {
+            key: key,
+            oldValue: previous,
+            newValue: json,
+            storageArea: storage
+        }));
+    }
 
-	this.add = function(item) {
-		state.push(item);
-		save();
-	};
+    function sync(event) {
+        if (event.key === key && event.storageArea === storage) {
+            load();
+            if (callback) {
+                callback(state);
+            }
+        }
+    }
 
-	this.count = function() {
-		return state.length;
-	};
+    this.add = function (item) {
+        state.push(item);
+        save();
+    };
 
-	this.get = function(index) {
-		return state[index];
-	};
+    this.count = function () {
+        return state.length;
+    };
 
-	this.all = function() {
-		return state;
-	};
+    this.get = function (index) {
+        return state[index];
+    };
 
-	this.clear = function() {
-		state = [];
-		save();
-	};
+    this.all = function () {
+        return state;
+    };
 
-	this.resize = function(s) {
-		size = s;
-		prune();
-	}
+    this.clear = function () {
+        state = [];
+        save();
+    };
 
-	$(window).on('storage '+key, function (e) {
-		if (e.originalEvent.key == key) {
-			load();
-			if (callback) {
-				callback(state);
-			}
-		}
-	});
+    this.resize = function (newSize) {
+        size = newSize;
+        prune();
+    };
 
-	// Enable localStorage support?
-	try {
-		use_storage = 'localStorage' in window && window['localStorage'] !== null;
-	} catch(e) {}
-
-	// Initialize
-	load();
+    load();
+    window.addEventListener('storage', sync);
+    window.addEventListener(key, sync);
 };
