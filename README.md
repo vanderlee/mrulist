@@ -1,11 +1,14 @@
 mrulist
 =======
 A most-recently-used list that uses browser localStorage. Load the existing
-`jquery.mrulist.js` script directly. The `MRUList` constructor and persisted
+`mrulist.js` script directly. The `MRUList` constructor and persisted
 `<identifier>.MRUList` key are compatible with existing pages.
 
 The optional callback runs after writes in the current window and after
 updates to the same list from another tab on the same origin.
+
+Existing pages can load `jquery.mrulist.js` as a regular script tag. Keep
+`mrulist.js` beside it. Use `mrulist.js` directly for async or defer loading.
 
 Usage:
 

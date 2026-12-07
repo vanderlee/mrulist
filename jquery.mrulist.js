@@ -1,85 +1,30 @@
-/*
- * MRUList
- *
- * Copyright (c) 2011-2012 Martijn W. van der Lee
- * Licensed under the MIT.
- *
- * Most-recently-used list shared by instances using the same localStorage key.
- */
-var MRUList = function (prefix, initialSize, callback) {
+/* Compatibility entry point. The implementation is in mrulist.js. */
+(function (root) {
     'use strict';
 
-    var storage = window.localStorage;
-    var key = prefix + '.MRUList';
-    var size = initialSize || 4;
-    var state;
-
-    function prune() {
-        var excess = state.length - Math.max(0, Math.floor(size));
-        if (excess > 0) {
-            state.splice(0, excess);
-        }
+    if (typeof module === 'object' && module.exports) {
+        module.exports = require('./mrulist.js');
+        return;
     }
 
-    function load() {
-        var json = storage.getItem(key);
-        state = json === null ? [] : JSON.parse(json);
-        prune();
+    if (root.MRUList) {
+        return;
     }
 
-    function save() {
-        prune();
-
-        var json = JSON.stringify(state);
-        var previous = storage.getItem(key);
-        storage.setItem(key, json);
-
-        // Browsers only send the native storage event to other documents.
-        window.dispatchEvent(new StorageEvent(key, {
-            key: key,
-            oldValue: previous,
-            newValue: json,
-            storageArea: storage
-        }));
+    var document = root.document;
+    var current = document.currentScript;
+    var script = document.createElement('script');
+    script.src = new URL('./mrulist.js', current && current.src || document.baseURI).href;
+    if (current) {
+        script.nonce = current.nonce;
+        if (current.crossOrigin !== null) script.crossOrigin = current.crossOrigin;
+        if (current.referrerPolicy) script.referrerPolicy = current.referrerPolicy;
     }
 
-    function sync(event) {
-        if (event.key === key && event.storageArea === storage) {
-            load();
-            if (callback) {
-                callback(state);
-            }
-        }
+    // An ordinary script tag must expose the API before the next inline script.
+    if (current && !current.async && !current.defer && document.readyState === 'loading') {
+        document.write(script.outerHTML);
+    } else {
+        document.head.appendChild(script);
     }
-
-    this.add = function (item) {
-        state.push(item);
-        save();
-    };
-
-    this.count = function () {
-        return state.length;
-    };
-
-    this.get = function (index) {
-        return state[index];
-    };
-
-    this.all = function () {
-        return state;
-    };
-
-    this.clear = function () {
-        state = [];
-        save();
-    };
-
-    this.resize = function (newSize) {
-        size = newSize;
-        prune();
-    };
-
-    load();
-    window.addEventListener('storage', sync);
-    window.addEventListener(key, sync);
-};
+})(typeof window === 'undefined' ? globalThis : window);
