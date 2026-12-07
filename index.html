@@ -1,8 +1,8 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html>
     <head>
-        <title>jQuery MRUList</title>
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.js"></script>
+        <title>MRUList</title>
+
         <style>
 			body {
 				font-family:	'Segoe UI', Verdana, Arial, Helvetica, sans-serif;
@@ -19,37 +19,42 @@
         </style>
 
 		<!-- stuff -->
-		<script src="jquery.mrulist.js"></script>
+		<script src="mrulist.js"></script>
         <script>
-           	$(function() {
-				var mru = new MRUList('test', 5, function(list) {
-					$('#log').append('<div>List: ' + list.join(', ') + '</div>');
-				});
+            document.addEventListener('DOMContentLoaded', function () {
+                var log = document.getElementById('log');
+                var value = document.getElementById('value');
+                var items = document.getElementById('items');
+                var mru = new MRUList('test', 5, function (list) {
+                    var entry = document.createElement('div');
+                    entry.textContent = 'List: ' + list.join(', ');
+                    log.appendChild(entry);
+                });
 
-				$('#clear').click(function() {
-					mru.clear();
-				});
+                document.getElementById('clear').addEventListener('click', function () {
+                    mru.clear();
+                });
 
-				$('#addRandom').click(function() {
-					mru.add(Math.round(Math.random() * 1000));
-				});
+                document.getElementById('addRandom').addEventListener('click', function () {
+                    mru.add(Math.round(Math.random() * 1000));
+                });
 
-				$('#addValue').click(function() {
-					mru.add($('#value').val());
-				});
+                document.getElementById('addValue').addEventListener('click', function () {
+                    mru.add(value.value);
+                });
 
-				$('#addItems').click(function() {
-					var array = [];
-					while (array.length < $('#items').val()) {
-						array.push(Math.round(Math.random() * 1000));
-					}
-					mru.add(array);
-				});
+                document.getElementById('addItems').addEventListener('click', function () {
+                    var array = [];
+                    while (array.length < items.value) {
+                        array.push(Math.round(Math.random() * 1000));
+                    }
+                    mru.add(array);
+                });
             });
         </script>
 	</head>
 	<body>
-		<h1>jQuery MRUList</h1>
+		<h1>MRUList</h1>
 		<div>
 			<button id="clear">Clear the list</button>
 		</div>
@@ -58,7 +63,7 @@
 		</div>
 		<div>
 			<button id="addValue">Add value</button>
-			Value: <input text="Some value" id="value"/>
+			Value: <input type="text" id="value"/>
 		</div>
 		<div>
 			<button id="addItems">Add array with N items</button>
