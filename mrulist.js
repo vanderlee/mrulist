@@ -1,7 +1,7 @@
 /*
  * MRUList
  *
- * Copyright (c) 2011-2012 Martijn W. van der Lee
+ * Copyright (c) 2011-2026 Martijn W. van der Lee
  * Licensed under the MIT.
  *
  * Most-recently-used list shared by instances using the same localStorage key.
